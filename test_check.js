@@ -48,18 +48,6 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-function generateStandalonePaymentHtml(p) {
-    var n = +p.am;
-    var formattedAmt = fmt(n);
-    var upi = upiLink(p.pa, p.am, p.tn);
-    return '<!DOCTYPE html>\n<html><title>Pay ' + escapeHtml(formattedAmt) + '</title>' +
-        '<p class="pay-remark">' + escapeHtml(p.tn) + '</p>' +
-        '<span class="pay-amount">' + escapeHtml(formattedAmt) + '</span>' +
-        '<span class="pay-to-id">' + escapeHtml(p.pa) + '</span>' +
-        '<a href="' + upi.replace(/"/g, '&quot;') + '" class="btn-pay">Pay ' + escapeHtml(formattedAmt) + '</a>' +
-        '</html>';
-}
-
 // 1. parseParams tests
 assert.deepStrictEqual(parseParams('pa=test%40oksbi&am=500&tn=Chai'), {
     pa: 'test@oksbi',
@@ -96,12 +84,19 @@ assert.strictEqual(fmt(100000), '1,00,000');
 // 4. escapeHtml tests
 assert.strictEqual(escapeHtml('<script>alert("xss")</script>'), '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
 
-// 5. generateStandalonePaymentHtml tests
-var html = generateStandalonePaymentHtml({ pa: 'user@okhdfcbank', am: '750', tn: 'Dinner <bill>' });
-assert(html.includes('user@okhdfcbank'));
-assert(html.includes('Dinner &lt;bill&gt;'));
-assert(html.includes('upi://pay?pa=user@okhdfcbank'));
-assert(!html.includes('user%40okhdfcbank'));
-assert(html.includes('750'));
+// 5. Share data - must not duplicate URL in text field
+function buildShareData(p, url) {
+    var n = +p.am;
+    var formatted = fmt(n);
+    return {
+        title: 'Pay \u20B9' + formatted + ' via UPIPay',
+        text: p.tn + ' - Pay \u20B9' + formatted + ' to ' + p.pa,
+        url: url
+    };
+}
+var sampleUrl = 'https://example.com/#pay?pa=test@upi&am=100';
+var shareObj = buildShareData({ pa: 'test@upi', am: '100', tn: 'Coffee' }, sampleUrl);
+assert.strictEqual(shareObj.url, sampleUrl);
+assert(!shareObj.text.includes(sampleUrl), 'share text MUST NOT contain url (avoids duplicate links in WhatsApp/OS share intent)');
 
 console.log('All tests passed successfully.');

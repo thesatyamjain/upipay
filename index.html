@@ -29,32 +29,58 @@
                         <input type="text" id="upi-id" placeholder="yourname" autocomplete="off" autocapitalize="none" required>
                         <span class="upi-at">@</span>
                         <select id="upi-bank">
-                            <option value="oksbi">oksbi (SBI)</option>
-                            <option value="okicici">okicici (ICICI)</option>
-                            <option value="okaxis">okaxis (Axis)</option>
-                            <option value="okhdfcbank">okhdfcbank (HDFC)</option>
-                            <option value="ybl">ybl (PhonePe)</option>
-                            <option value="paytm">paytm (Paytm)</option>
-                            <option value="apl">apl (Amazon Pay)</option>
-                            <option value="ibl">ibl (ICICI/PhonePe)</option>
-                            <option value="axl">axl (Axis/PhonePe)</option>
-                            <option value="upi">upi (BHIM)</option>
-                            <option value="kotak">kotak (Kotak)</option>
-                            <option value="pnb">pnb (PNB)</option>
-                            <option value="boi">boi (BOI)</option>
-                            <option value="bob">bob (BOB)</option>
-                            <option value="unionbank">unionbank (Union)</option>
-                            <option value="canara">canara (Canara)</option>
-                            <option value="idfcfirst">idfcfirst (IDFC)</option>
-                            <option value="indus">indus (IndusInd)</option>
-                            <option value="federal">federal (Federal)</option>
-                            <option value="airtel">airtel (Airtel)</option>
-                            <option value="freecharge">freecharge</option>
-                            <option value="jio">jio (Jio)</option>
-                            <option value="slice">slice (Slice)</option>
-                            <option value="jupiter">jupiter (Jupiter)</option>
-                            <option value="fi">fi (Fi Money)</option>
-                            <option value="other">Other (type handle)...</option>
+                            <optgroup label="Google Pay">
+                                <option value="oksbi">oksbi (SBI)</option>
+                                <option value="okhdfcbank">okhdfcbank (HDFC)</option>
+                                <option value="okicici">okicici (ICICI)</option>
+                                <option value="okaxis">okaxis (Axis)</option>
+                            </optgroup>
+                            <optgroup label="PhonePe">
+                                <option value="ybl">ybl (YES Bank)</option>
+                                <option value="ibl">ibl (ICICI)</option>
+                                <option value="axl">axl (Axis)</option>
+                            </optgroup>
+                            <optgroup label="Paytm">
+                                <option value="paytm">paytm</option>
+                                <option value="ptsbi">ptsbi (SBI)</option>
+                                <option value="pthdfc">pthdfc (HDFC)</option>
+                                <option value="pticici">pticici (ICICI)</option>
+                                <option value="ptaxis">ptaxis (Axis)</option>
+                            </optgroup>
+                            <optgroup label="BHIM">
+                                <option value="upi">upi (BHIM)</option>
+                            </optgroup>
+                            <optgroup label="Amazon Pay">
+                                <option value="apl">apl (Axis)</option>
+                                <option value="rapl">rapl (RBL)</option>
+                            </optgroup>
+                            <optgroup label="Bank Apps">
+                                <option value="sbi">sbi (SBI)</option>
+                                <option value="hdfcbank">hdfcbank (HDFC)</option>
+                                <option value="icici">icici (ICICI)</option>
+                                <option value="axisbank">axisbank (Axis)</option>
+                                <option value="kotak">kotak (Kotak)</option>
+                                <option value="pnb">pnb (PNB)</option>
+                                <option value="bob">bob (BOB)</option>
+                                <option value="boi">boi (BOI)</option>
+                                <option value="canara">canara (Canara)</option>
+                                <option value="unionbank">unionbank (Union)</option>
+                                <option value="idfcfirst">idfcfirst (IDFC)</option>
+                                <option value="indus">indus (IndusInd)</option>
+                                <option value="federal">federal (Federal)</option>
+                            </optgroup>
+                            <optgroup label="Fintech & Wallets">
+                                <option value="cred">cred (CRED)</option>
+                                <option value="airtel">airtel (Airtel)</option>
+                                <option value="jio">jio (Jio)</option>
+                                <option value="slice">slice (Slice)</option>
+                                <option value="jupiter">jupiter (Jupiter)</option>
+                                <option value="fi">fi (Fi Money)</option>
+                                <option value="freecharge">freecharge</option>
+                            </optgroup>
+                            <optgroup label="Custom">
+                                <option value="other">Other (type handle)...</option>
+                            </optgroup>
                         </select>
                         <input type="text" id="upi-custom-bank" placeholder="bankhandle" autocomplete="off" autocapitalize="none" hidden>
                     </div>
@@ -87,15 +113,8 @@
 
                 <div class="result-actions">
                     <button type="button" id="btn-share" class="btn btn-primary">Share Link</button>
-                    <button type="button" id="btn-download-result" class="btn btn-secondary">
-                        <svg class="btn-icon" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M224,152v56a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V152a8,8,0,0,1,16,0v56H208V152a8,8,0,0,1,16,0Zm-101.66,13.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,140.69V32a8,8,0,0,0-16,0V140.69L93.66,114.34a8,8,0,0,0-11.32,11.32Z"/></svg>
-                        <span>Download Page</span>
-                    </button>
                     <button type="button" id="btn-new" class="btn btn-outline">Create New</button>
                 </div>
-
-                <div id="result-qr" class="qr-wrap"></div>
-                <p class="qr-label">Or scan this QR to open the payment page</p>
             </div>
         </div>
     </main>
@@ -130,10 +149,6 @@
                     <button type="button" id="btn-pay-share" class="btn btn-secondary">
                         <svg class="btn-icon" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M176,160a39.88,39.88,0,0,0-28.48,12L106.84,145.4a40,40,0,0,0,0-34.8L147.52,84A40,40,0,1,0,136,64a39.69,39.69,0,0,0,2.16,13L97.48,103.6a40,40,0,1,0,0,48.8L138.16,179a39.69,39.69,0,0,0-2.16,13,40,40,0,1,0,40-32ZM176,48a24,24,0,1,1-24,24A24,24,0,0,1,176,48ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,56a24,24,0,1,1,24-24A24,24,0,0,1,176,208Z"/></svg>
                         <span>Share Page</span>
-                    </button>
-                    <button type="button" id="btn-pay-download" class="btn btn-secondary">
-                        <svg class="btn-icon" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M224,152v56a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V152a8,8,0,0,1,16,0v56H208V152a8,8,0,0,1,16,0Zm-101.66,13.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,140.69V32a8,8,0,0,0-16,0V140.69L93.66,114.34a8,8,0,0,0-11.32,11.32Z"/></svg>
-                        <span>Download Page</span>
                     </button>
                 </div>
 

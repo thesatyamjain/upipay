@@ -8,7 +8,6 @@
     var form         = $('create-form');
     var resultEl     = $('result');
     var resultLink   = $('result-link');
-    var resultQr     = $('result-qr');
     var payRemark    = $('pay-remark');
     var payAmount    = $('pay-amount');
     var payToId      = $('pay-to-id');
@@ -17,8 +16,6 @@
     var payQr        = $('pay-qr');
     var payDesktopH  = $('pay-desktop-hint');
     var payShareBtn   = $('btn-pay-share');
-    var payDownloadBtn = $('btn-pay-download');
-    var resultDownloadBtn = $('btn-download-result');
 
     var currentPayParams = null;
     var currentCreatedParams = null;
@@ -223,8 +220,6 @@
         resultLink.value = link;
         resultEl.hidden = false;
         resultEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-        renderQr(resultQr, link, 180);
     });
 
     // ── Field errors ──
@@ -305,208 +300,6 @@
         document.body.removeChild(ta);
     }
 
-    // ── Standalone Payment HTML Page Generator ──
-    function escapeHtml(str) {
-        return String(str || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-
-    function getQrDataUrl(data, size) {
-        try {
-            var qr = qrcode(0, 'M');
-            qr.addData(data);
-            qr.make();
-            var count = qr.getModuleCount();
-            var cell = Math.floor(size / count);
-            var actual = cell * count;
-            var canvas = document.createElement('canvas');
-            canvas.width = actual;
-            canvas.height = actual;
-            var ctx = canvas.getContext('2d');
-            for (var r = 0; r < count; r++) {
-                for (var c = 0; c < count; c++) {
-                    ctx.fillStyle = qr.isDark(r, c) ? '#1A1A2E' : '#FFFFFF';
-                    ctx.fillRect(c * cell, r * cell, cell, cell);
-                }
-            }
-            return canvas.toDataURL('image/png');
-        } catch (_) {
-            return '';
-        }
-    }
-
-    function generateStandalonePaymentHtml(p) {
-        var n = +p.am;
-        var formattedAmt = fmt(n);
-        var upi = upiLink(p.pa, p.am, p.tn);
-        var qrImg = getQrDataUrl(upi, 200);
-
-        return '<!DOCTYPE html>\n' +
-'<html lang="en">\n' +
-'<head>\n' +
-'    <meta charset="UTF-8">\n' +
-'    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">\n' +
-'    <title>Pay \u20B9' + escapeHtml(formattedAmt) + ' to ' + escapeHtml(p.pa) + ' \u2014 UPIPay</title>\n' +
-'    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap">\n' +
-'    <style>\n' +
-'        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }\n' +
-'        :root {\n' +
-'            --bg: #F8F9FA;\n' +
-'            --card: #FFFFFF;\n' +
-'            --accent: #5B4CDB;\n' +
-'            --text: #1A1A2E;\n' +
-'            --text-2: #5A5A72;\n' +
-'            --text-muted: #8E8EA0;\n' +
-'            --border: #E2E2EC;\n' +
-'            --success: #2D9F6F;\n' +
-'            --r: 16px;\n' +
-'            --r-sm: 12px;\n' +
-'            --font: \'Satoshi\', -apple-system, BlinkMacSystemFont, \'Segoe UI\', sans-serif;\n' +
-'        }\n' +
-'        body {\n' +
-'            font-family: var(--font);\n' +
-'            background: var(--bg);\n' +
-'            color: var(--text);\n' +
-'            min-height: 100dvh;\n' +
-'            display: flex;\n' +
-'            justify-content: center;\n' +
-'            align-items: center;\n' +
-'            padding: 24px 16px;\n' +
-'            -webkit-font-smoothing: antialiased;\n' +
-'        }\n' +
-'        .container { width: 100%; max-width: 420px; margin: 0 auto; }\n' +
-'        .card {\n' +
-'            background: var(--card);\n' +
-'            border-radius: var(--r);\n' +
-'            padding: 32px 24px;\n' +
-'            box-shadow: 0 1px 3px rgba(26,26,46,.06), 0 6px 16px rgba(26,26,46,.04);\n' +
-'            text-align: center;\n' +
-'        }\n' +
-'        .pay-header { margin-bottom: 20px; }\n' +
-'        .logo { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }\n' +
-'        .logo span { color: var(--accent); }\n' +
-'        .pay-remark {\n' +
-'            display: inline-block;\n' +
-'            font-size: 14px;\n' +
-'            font-weight: 600;\n' +
-'            color: var(--accent);\n' +
-'            background: rgba(91,76,219,.08);\n' +
-'            padding: 6px 16px;\n' +
-'            border-radius: 20px;\n' +
-'            margin-bottom: 20px;\n' +
-'            word-break: break-word;\n' +
-'            max-width: 100%;\n' +
-'        }\n' +
-'        .pay-amount-wrap {\n' +
-'            display: flex;\n' +
-'            align-items: baseline;\n' +
-'            justify-content: center;\n' +
-'            gap: 4px;\n' +
-'            margin-bottom: 24px;\n' +
-'        }\n' +
-'        .pay-currency { font-size: 32px; font-weight: 600; color: var(--text-muted); }\n' +
-'        .pay-amount { font-size: 48px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }\n' +
-'        .pay-to {\n' +
-'            display: flex;\n' +
-'            flex-direction: column;\n' +
-'            gap: 2px;\n' +
-'            margin-bottom: 28px;\n' +
-'            padding: 16px;\n' +
-'            background: var(--bg);\n' +
-'            border-radius: var(--r-sm);\n' +
-'        }\n' +
-'        .pay-to-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }\n' +
-'        .pay-to-id { font-size: 16px; font-weight: 600; word-break: break-all; }\n' +
-'        .btn-pay {\n' +
-'            display: flex;\n' +
-'            align-items: center;\n' +
-'            justify-content: center;\n' +
-'            width: 100%;\n' +
-'            height: 56px;\n' +
-'            background: var(--success);\n' +
-'            color: #fff;\n' +
-'            font-size: 18px;\n' +
-'            font-weight: 700;\n' +
-'            border-radius: var(--r-sm);\n' +
-'            text-decoration: none;\n' +
-'            margin-bottom: 8px;\n' +
-'            transition: background .15s, transform .1s;\n' +
-'        }\n' +
-'        .btn-pay:hover { background: #268B5E; }\n' +
-'        .btn-pay:active { transform: scale(.97); }\n' +
-'        .pay-desktop-hint { display: none; }\n' +
-'        .qr-wrap { display: flex; justify-content: center; margin: 16px 0 4px; }\n' +
-'        .qr-wrap img { border-radius: var(--r-sm); display: block; max-width: 100%; height: auto; }\n' +
-'        .qr-label { font-size: 13px; color: var(--text-muted); text-align: center; }\n' +
-'        .qr-label-desktop { display: none; }\n' +
-'        .qr-label-mobile { display: block; }\n' +
-'        .footer { text-align: center; margin-top: 24px; font-size: 13px; color: var(--text-muted); font-weight: 500; }\n' +
-'        .pay-note { font-size: 12px; color: var(--text-muted); background: rgba(91,76,219,.04); border: 1px dashed var(--border); padding: 10px 14px; border-radius: var(--r-sm); margin-top: 20px; line-height: 1.4; text-align: center; }\n' +
-'        @media (min-width: 768px) {\n' +
-'            .btn-pay { background: var(--text-muted); pointer-events: none; }\n' +
-'            .pay-desktop-hint { display: block; font-size: 14px; color: var(--text-2); margin-bottom: 12px; font-weight: 500; }\n' +
-'            .qr-label-desktop { display: block; }\n' +
-'            .qr-label-mobile { display: none; }\n' +
-'        }\n' +
-'    </style>\n' +
-'</head>\n' +
-'<body>\n' +
-'    <main class="container">\n' +
-'        <div class="card">\n' +
-'            <header class="pay-header">\n' +
-'                <div class="logo">UPI<span>Pay</span></div>\n' +
-'            </header>\n' +
-'            <p class="pay-remark">' + escapeHtml(p.tn) + '</p>\n' +
-'            <div class="pay-amount-wrap">\n' +
-'                <span class="pay-currency">&#8377;</span>\n' +
-'                <span class="pay-amount">' + escapeHtml(formattedAmt) + '</span>\n' +
-'            </div>\n' +
-'            <div class="pay-to">\n' +
-'                <div style="display:flex;justify-content:space-between;align-items:center;">\n' +
-'                    <span class="pay-to-label">Pay to</span>\n' +
-'                    <button type="button" onclick="navigator.clipboard.writeText(\'' + escapeHtml(p.pa) + '\');this.textContent=\'Copied!\';setTimeout(()=>this.textContent=\'Copy UPI ID\',2000)" style="background:none;border:none;color:#5B4CDB;font-size:12px;font-family:inherit;cursor:pointer;font-weight:600;">Copy UPI ID</button>\n' +
-'                </div>\n' +
-'                <span class="pay-to-id">' + escapeHtml(p.pa) + '</span>\n' +
-'            </div>\n' +
-'            <p class="pay-desktop-hint">UPI payments work on mobile only. Scan the QR below.</p>\n' +
-'            <a href="' + upi.replace(/"/g, '&quot;') + '" class="btn-pay">Pay &#8377;' + escapeHtml(formattedAmt) + '</a>\n' +
-(qrImg ? '            <div class="qr-wrap"><img src="' + qrImg + '" width="200" height="200" alt="UPI QR Code"></div>\n' : '') +
-'            <p class="qr-label qr-label-mobile">Or scan QR to pay from another device</p>\n' +
-'            <p class="qr-label qr-label-desktop">Scan this QR code with your UPI app to pay</p>\n' +
-'            <p class="pay-note">Note: Apne hi account par payment karne par UPI apps error dikhati hain. Kisi doosre UPI account ya phone se pay karein.</p>\n' +
-'        </div>\n' +
-'        <footer class="footer">\n' +
-'            <p>Direct Bank Transfer \u2022 UPIPay</p>\n' +
-'        </footer>\n' +
-'    </main>\n' +
-'</body>\n' +
-'</html>';
-    }
-
-    // ── Download Payment Page (.html) ──
-    function downloadPaymentPage(p) {
-        if (!p) return;
-        var htmlContent = generateStandalonePaymentHtml(p);
-        var blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var safePa = (p.pa || '').split('@')[0].replace(/[^a-zA-Z0-9_-]/g, '');
-        var safeAm = (p.am || '').toString().replace(/[^0-9.]/g, '').replace('.', '_');
-        var filename = 'UPIPay-' + (safePa || 'payment') + '-' + safeAm + '.html';
-
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-        toast('Payment page downloaded (.html)!');
-    }
-
     // ── Share Payment Page (URL) ──
     function sharePaymentPage(p, pageUrl) {
         if (!p) return;
@@ -515,7 +308,7 @@
         var formatted = fmt(n);
         var shareData = {
             title: 'Pay \u20B9' + formatted + ' via UPIPay',
-            text: p.tn + ' - Pay \u20B9' + formatted + ' to ' + p.pa + '\n' + url,
+            text: p.tn + ' - Pay \u20B9' + formatted + ' to ' + p.pa,
             url: url
         };
 
@@ -550,28 +343,11 @@
         }
     });
 
-    // ── Download (Result View) ──
-    if (resultDownloadBtn) {
-        resultDownloadBtn.addEventListener('click', function () {
-            if (currentCreatedParams) {
-                downloadPaymentPage(currentCreatedParams);
-            }
-        });
-    }
-
-    // ── Share & Download (Pay View) ──
+    // ── Share (Pay View) ──
     if (payShareBtn) {
         payShareBtn.addEventListener('click', function () {
             if (currentPayParams) {
                 sharePaymentPage(currentPayParams, window.location.href);
-            }
-        });
-    }
-
-    if (payDownloadBtn) {
-        payDownloadBtn.addEventListener('click', function () {
-            if (currentPayParams) {
-                downloadPaymentPage(currentPayParams);
             }
         });
     }
