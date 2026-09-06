@@ -79,13 +79,18 @@
         cleanPa = cleanPa.replace(/%40/gi, '@');
 
         var name = cleanPa.split('@')[0] || '';
+        var n = parseFloat(am);
+        var cleanAm = !isNaN(n) && n > 0 ? n.toFixed(2) : String(am || '');
+
         var parts = [
             'pa=' + cleanPa,
             'pn=' + encodeURIComponent(name),
-            'am=' + encodeURIComponent(am),
-            'tn=' + encodeURIComponent(tn),
+            'am=' + encodeURIComponent(cleanAm),
             'cu=INR'
         ];
+        if (tn && tn.trim()) {
+            parts.push('tn=' + encodeURIComponent(tn.trim()));
+        }
         return 'upi://pay?' + parts.join('&');
     }
 
@@ -440,6 +445,7 @@
 '        .qr-label-desktop { display: none; }\n' +
 '        .qr-label-mobile { display: block; }\n' +
 '        .footer { text-align: center; margin-top: 24px; font-size: 13px; color: var(--text-muted); font-weight: 500; }\n' +
+'        .pay-note { font-size: 12px; color: var(--text-muted); background: rgba(91,76,219,.04); border: 1px dashed var(--border); padding: 10px 14px; border-radius: var(--r-sm); margin-top: 20px; line-height: 1.4; text-align: center; }\n' +
 '        @media (min-width: 768px) {\n' +
 '            .btn-pay { background: var(--text-muted); pointer-events: none; }\n' +
 '            .pay-desktop-hint { display: block; font-size: 14px; color: var(--text-2); margin-bottom: 12px; font-weight: 500; }\n' +
@@ -460,7 +466,10 @@
 '                <span class="pay-amount">' + escapeHtml(formattedAmt) + '</span>\n' +
 '            </div>\n' +
 '            <div class="pay-to">\n' +
-'                <span class="pay-to-label">Pay to</span>\n' +
+'                <div style="display:flex;justify-content:space-between;align-items:center;">\n' +
+'                    <span class="pay-to-label">Pay to</span>\n' +
+'                    <button type="button" onclick="navigator.clipboard.writeText(\'' + escapeHtml(p.pa) + '\');this.textContent=\'Copied!\';setTimeout(()=>this.textContent=\'Copy UPI ID\',2000)" style="background:none;border:none;color:#5B4CDB;font-size:12px;font-family:inherit;cursor:pointer;font-weight:600;">Copy UPI ID</button>\n' +
+'                </div>\n' +
 '                <span class="pay-to-id">' + escapeHtml(p.pa) + '</span>\n' +
 '            </div>\n' +
 '            <p class="pay-desktop-hint">UPI payments work on mobile only. Scan the QR below.</p>\n' +
@@ -468,6 +477,7 @@
 (qrImg ? '            <div class="qr-wrap"><img src="' + qrImg + '" width="200" height="200" alt="UPI QR Code"></div>\n' : '') +
 '            <p class="qr-label qr-label-mobile">Or scan QR to pay from another device</p>\n' +
 '            <p class="qr-label qr-label-desktop">Scan this QR code with your UPI app to pay</p>\n' +
+'            <p class="pay-note">Note: Apne hi account par payment karne par UPI apps error dikhati hain. Kisi doosre UPI account ya phone se pay karein.</p>\n' +
 '        </div>\n' +
 '        <footer class="footer">\n' +
 '            <p>Direct Bank Transfer \u2022 UPIPay</p>\n' +
@@ -562,6 +572,16 @@
         payDownloadBtn.addEventListener('click', function () {
             if (currentPayParams) {
                 downloadPaymentPage(currentPayParams);
+            }
+        });
+    }
+
+    // ── Copy UPI ID ──
+    var copyVpaBtn = $('btn-copy-vpa');
+    if (copyVpaBtn) {
+        copyVpaBtn.addEventListener('click', function () {
+            if (currentPayParams && currentPayParams.pa) {
+                copyText(currentPayParams.pa, 'UPI ID copied!');
             }
         });
     }

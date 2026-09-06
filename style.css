@@ -366,17 +366,37 @@ body {
 .pay-to {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     margin-bottom: 28px;
     padding: 16px;
     background: var(--bg);
     border-radius: var(--r-sm);
+    text-align: left;
+}
+.pay-to-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 .pay-to-label {
     font-size: 13px;
     color: var(--text-muted);
     font-weight: 500;
 }
+.btn-copy-vpa {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 12px;
+    font-family: var(--font);
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    font-weight: 600;
+    transition: opacity .15s;
+}
+.btn-copy-vpa:hover { opacity: .8; text-decoration: underline; }
+.btn-copy-vpa:active { transform: scale(.96); }
 .pay-to-id {
     font-size: 16px;
     font-weight: 600;
@@ -427,6 +447,18 @@ body {
     .pay-actions {
         grid-template-columns: 1fr;
     }
+}
+
+.pay-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: rgba(91,76,219,.04);
+    border: 1px dashed var(--border);
+    padding: 10px 14px;
+    border-radius: var(--r-sm);
+    margin-top: 20px;
+    line-height: 1.4;
+    text-align: center;
 }
 
 /* ── Error View ── */
