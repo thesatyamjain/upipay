@@ -199,8 +199,18 @@
             <div class="card pay-card">
                 <header class="pay-card-header">
                     <div class="pay-brand">UPI<span>Pay</span></div>
-                    <span class="pay-remark-pill" id="pay-remark"></span>
+                    <div class="pay-secure-badge">
+                        <svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true">
+                            <path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/>
+                        </svg>
+                        <span>Direct Transfer</span>
+                    </div>
                 </header>
+
+                <div class="pay-title-section">
+                    <span class="pay-subtitle">Payment For</span>
+                    <h2 class="pay-title" id="pay-remark"></h2>
+                </div>
 
                 <div class="pay-amount-section">
                     <span class="currency-sign">&#8377;</span>

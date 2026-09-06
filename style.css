@@ -739,7 +739,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
 }
 
 .pay-brand {
@@ -753,20 +753,47 @@ body {
     color: var(--accent);
 }
 
-.pay-remark-pill {
+.pay-secure-badge {
     display: inline-flex;
     align-items: center;
-    font-size: 12px;
+    gap: 5px;
+    font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.01em;
-    color: var(--accent);
-    background: var(--accent-subtle);
-    padding: 4px 12px;
+    color: var(--text-secondary);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
     border-radius: var(--r-pill);
-    max-width: 200px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+.pay-secure-badge svg {
+    color: var(--accent);
+}
+
+/* ── Remark as Card Title ── */
+.pay-title-section {
+    margin-bottom: 14px;
+}
+
+.pay-subtitle {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.pay-title {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    line-height: 1.2;
+    word-break: break-word;
+    max-width: 320px;
+    margin-inline: auto;
 }
 
 .pay-amount-section {
