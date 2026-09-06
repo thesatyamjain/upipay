@@ -167,25 +167,21 @@
         try { cleanPa = decodeURIComponent(cleanPa); } catch (_) {}
         cleanPa = cleanPa.replace(/%40/gi, '@');
 
-        // Only supply payee name (pn) if it contains non-numeric characters (actual name).
-        // If pn is pure digits (e.g. mobile number 9450032563), omit it so bank/NPCI auto-resolves verified account holder's name.
+        // NPCI UPI Linking Specification v1.6/v2.0 compliance:
+        // Always provide a valid non-numeric string for pn (Payee Name)
         var rawPn = (p.pn && String(p.pn).trim()) || '';
         var isNumericOnly = /^\d+$/.test(rawPn);
-        var hasValidName = rawPn.length > 0 && !isNumericOnly;
+        var cleanPn = (rawPn && !isNumericOnly) ? rawPn : (cleanPa.split('@')[0] || 'UPI Payee');
 
         var num = parseFloat(p.am);
         var cleanAm = !isNaN(num) && num > 0 ? num.toFixed(2) : String(p.am || '');
 
         var parts = [
-            'pa=' + cleanPa
+            'pa=' + cleanPa,
+            'pn=' + encodeURIComponent(cleanPn),
+            'am=' + cleanAm,
+            'cu=INR'
         ];
-
-        if (hasValidName) {
-            parts.push('pn=' + encodeURIComponent(rawPn));
-        }
-
-        parts.push('am=' + cleanAm);
-        parts.push('cu=INR');
 
         if (p.tn && String(p.tn).trim()) {
             parts.push('tn=' + encodeURIComponent(String(p.tn).trim()));
@@ -217,30 +213,31 @@
     function getDeviceUpiUrls(paramStr) {
         var isAndroid = /Android/i.test(navigator.userAgent);
         var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        var standardUpi = 'upi://pay?' + paramStr;
 
         if (isAndroid) {
             return {
-                any: 'intent://pay?' + paramStr + '#Intent;scheme=upi;end;',
-                gpay: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end;',
-                phonepe: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=com.phonepe.app;end;',
-                paytm: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=net.one97.paytm;end;',
-                bhim: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=in.org.npci.upiapp;end;'
+                any: standardUpi,
+                gpay: 'intent://pay?' + paramStr + '#Intent;action=android.intent.action.VIEW;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end;',
+                phonepe: 'intent://pay?' + paramStr + '#Intent;action=android.intent.action.VIEW;scheme=upi;package=com.phonepe.app;end;',
+                paytm: 'intent://pay?' + paramStr + '#Intent;action=android.intent.action.VIEW;scheme=upi;package=net.one97.paytm;end;',
+                bhim: 'intent://pay?' + paramStr + '#Intent;action=android.intent.action.VIEW;scheme=upi;package=in.org.npci.upiapp;end;'
             };
         } else if (isIOS) {
             return {
-                any: 'upi://pay?' + paramStr,
+                any: standardUpi,
                 gpay: 'tez://upi/pay?' + paramStr,
                 phonepe: 'phonepe://pay?' + paramStr,
                 paytm: 'paytmmp://pay?' + paramStr,
-                bhim: 'upi://pay?' + paramStr
+                bhim: standardUpi
             };
         } else {
             return {
-                any: 'upi://pay?' + paramStr,
-                gpay: 'upi://pay?' + paramStr,
-                phonepe: 'upi://pay?' + paramStr,
-                paytm: 'upi://pay?' + paramStr,
-                bhim: 'upi://pay?' + paramStr
+                any: standardUpi,
+                gpay: standardUpi,
+                phonepe: standardUpi,
+                paytm: standardUpi,
+                bhim: standardUpi
             };
         }
     }

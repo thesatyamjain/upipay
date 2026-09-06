@@ -174,6 +174,8 @@ assert.strictEqual(linkWithName, 'upi://pay?pa=user@oksbi&pn=Rahul%20Sharma&am=5
 // If someone passes %40 to upiLink, it should sanitize to @
 var sanitizedLink = upiLink('9450032563%40upi', '1', 'Payment');
 assert.strictEqual(sanitizedLink, 'upi://pay?pa=9450032563@upi&pn=9450032563&am=1&cu=INR&tn=Payment');
+assert(!sanitizedLink.includes('mode='), 'UPI link MUST NOT contain mode= to avoid bank merchant fraud rejection');
+assert(!sanitizedLink.includes('tr='), 'UPI P2P link MUST NOT contain artificial tr to avoid switch lookup failure');
 
 // 3. Indian number formatting
 assert.strictEqual(fmt(500), '500');
