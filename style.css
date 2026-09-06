@@ -713,8 +713,23 @@ body {
     height: 38px;
     padding: 0 14px;
     font-size: 13px;
+    font-weight: 600;
     flex-shrink: 0;
     background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+}
+
+.btn-copy:hover {
+    background: #FFFFFF;
+    border-color: var(--accent);
+    color: var(--accent);
 }
 
 .btn-copy.copied {
@@ -917,8 +932,70 @@ body {
 }
 
 .mobile-pay-wrap {
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
+
+.upi-apps-container {
+    margin-top: 14px;
+}
+
+.upi-apps-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.upi-app-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.btn-app-quick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 4px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-md);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    font-family: inherit;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+
+.btn-app-quick:hover {
+    border-color: var(--accent);
+    background: var(--bg-subtle);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.06);
+}
+
+.btn-app-quick:active {
+    transform: scale(0.96);
+}
+
+.app-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.dot-phonepe { background: #5f259f; box-shadow: 0 0 0 2px rgba(95,37,159,0.2); }
+.dot-gpay { background: #4285f4; box-shadow: 0 0 0 2px rgba(66,133,244,0.2); }
+.dot-paytm { background: #00b9f5; box-shadow: 0 0 0 2px rgba(0,185,245,0.2); }
+.dot-bhim { background: #007a3d; box-shadow: 0 0 0 2px rgba(0,122,61,0.2); }
 
 /* QR Code Section */
 .qr-section {
@@ -972,25 +1049,42 @@ body {
     margin-top: 20px;
 }
 
-.pay-note {
-    margin-top: 20px;
-    padding: 12px 14px;
-    background: var(--accent-subtle);
-    border: 1px dashed rgba(79, 70, 229, 0.25);
-    border-radius: var(--r-sm);
+/* Self Payment Alert */
+.pay-note-alert {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
+    gap: 10px;
+    background: #FFFBEB;
+    border: 1.5px solid #FDE68A;
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+    margin-top: 20px;
     text-align: left;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--text-secondary);
 }
 
-.icon-info {
-    color: var(--accent);
+.pay-note-alert .note-icon {
+    font-size: 16px;
+    line-height: 1;
     flex-shrink: 0;
-    margin-top: 2px;
+    margin-top: 1px;
+}
+
+.pay-note-alert .note-content {
+    font-size: 12px;
+    line-height: 1.45;
+    color: #92400E;
+}
+
+.pay-note-alert .note-content strong {
+    display: block;
+    color: #78350F;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.pay-note-alert .note-vpa {
+    font-weight: 700;
+    color: #78350F;
 }
 
 /* ── Error View ── */

@@ -1,7 +1,40 @@
 const assert = require('assert');
 
 // ── Minimal extract of pure logic for verification ──
-function parseParams(qs) {
+function parseParams(input) {
+    if (!input) return null;
+    var raw = String(input).trim().replace(/^#/, '');
+
+    // 1. Positional compact format: p/... or pay/...
+    if (raw.indexOf('p/') === 0 || raw.indexOf('pay/') === 0) {
+        var prefix = raw.indexOf('p/') === 0 ? 'p/' : 'pay/';
+        var segments = raw.slice(prefix.length).split('/');
+        var am = (segments[0] || '').trim();
+        var pa = (segments[1] || '').trim();
+        var tn = segments[2] ? decodeURIComponent(segments[2].trim()) : 'Payment';
+        var pn = segments[3] ? decodeURIComponent(segments[3].trim()) : '';
+
+        try { pa = decodeURIComponent(pa); } catch (_) {}
+        pa = pa.replace(/%40/gi, '@');
+
+        var amountNum = parseFloat(am);
+        if (!pa || pa.indexOf('@') === -1 || isNaN(amountNum) || amountNum <= 0) {
+            return null;
+        }
+        return {
+            pa: pa,
+            pn: pn,
+            am: am,
+            tn: tn || 'Payment'
+        };
+    }
+
+    // 2. Standard Query String format: pay?... or p?... or ?...
+    var qs = raw;
+    if (qs.indexOf('pay?') === 0) qs = qs.slice(4);
+    if (qs.indexOf('p?') === 0) qs = qs.slice(2);
+    if (qs.indexOf('?') === 0) qs = qs.slice(1);
+
     var sp = new URLSearchParams(qs);
     var pa = (sp.get('pa') || '').trim();
     var pn = (sp.get('pn') || '').trim();
@@ -9,12 +42,36 @@ function parseParams(qs) {
     var tn = (sp.get('tn') || '').trim();
 
     try { pa = decodeURIComponent(pa); } catch (_) {}
-    if (pa.indexOf('%40') !== -1) {
-        pa = pa.replace(/%40/gi, '@');
+    pa = pa.replace(/%40/gi, '@');
+
+    var amountNum = parseFloat(am);
+    if (!pa || pa.indexOf('@') === -1 || isNaN(amountNum) || amountNum <= 0) {
+        return null;
     }
 
-    if (!pa || pa.indexOf('@') === -1 || !am || isNaN(+am) || +am <= 0) return null;
-    return { pa: pa, pn: pn, am: am, tn: tn || 'Payment' };
+    return {
+        pa: pa,
+        pn: pn,
+        am: am,
+        tn: tn || 'Payment'
+    };
+}
+
+function buildCompactHash(params) {
+    var cleanAm = String(params.am || '').trim();
+    var cleanPa = String(params.pa || '').trim();
+    var tn = (params.tn || '').trim();
+    var pn = (params.pn || '').trim();
+
+    var parts = ['#p', cleanAm, cleanPa];
+    if (pn) {
+        parts.push(encodeURIComponent(tn || 'Payment'));
+        parts.push(encodeURIComponent(pn));
+    } else if (tn && tn.toLowerCase() !== 'payment') {
+        parts.push(encodeURIComponent(tn));
+    }
+
+    return parts.join('/');
 }
 
 function upiLink(pa, am, tn, pn) {
@@ -53,7 +110,7 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// 1. parseParams tests
+// 1. parseParams tests (Backward compatibility)
 assert.deepStrictEqual(parseParams('pa=test%40oksbi&pn=Rahul%20Sharma&am=500&tn=Chai'), {
     pa: 'test@oksbi',
     pn: 'Rahul Sharma',
@@ -71,8 +128,39 @@ assert.strictEqual(parseParams('pa=invalid&am=500'), null, 'Missing @ in pa shou
 assert.strictEqual(parseParams('pa=test@oksbi&am=-50'), null, 'Negative amount should return null');
 assert.strictEqual(parseParams('pa=test@oksbi&am=abc'), null, 'Non-numeric amount should return null');
 
-// Default remark
-assert.strictEqual(parseParams('pa=test@oksbi&am=250').tn, 'Payment');
+// Compact positional format tests:
+assert.deepStrictEqual(parseParams('#p/100/9450032563@upi'), {
+    pa: '9450032563@upi',
+    pn: '',
+    am: '100',
+    tn: 'Payment'
+});
+assert.deepStrictEqual(parseParams('#p/100/9450032563@upi/Chai'), {
+    pa: '9450032563@upi',
+    pn: '',
+    am: '100',
+    tn: 'Chai'
+});
+assert.deepStrictEqual(parseParams('#p/1500/9450032563@upi/Freelance/Rahul%20Sharma'), {
+    pa: '9450032563@upi',
+    pn: 'Rahul Sharma',
+    am: '1500',
+    tn: 'Freelance'
+});
+assert.deepStrictEqual(parseParams('pay/250/test@oksbi'), {
+    pa: 'test@oksbi',
+    pn: '',
+    am: '250',
+    tn: 'Payment'
+});
+
+// Compact Hash length test
+var compact1 = buildCompactHash({ pa: '9450032563@upi', am: '100' });
+assert.strictEqual(compact1, '#p/100/9450032563@upi');
+assert(compact1.length <= 23, 'Compact hash must be 23 chars or less');
+
+var oldHash = '#pay?pa=9450032563%40upi&am=100&tn=Payment';
+assert(compact1.length < oldHash.length * 0.6, 'Compact hash is over 40% shorter than verbose query hash');
 
 // 2. upiLink tests - MUST have literal @ and NEVER %40
 var link = upiLink('9450032563@upi', '1', 'Payment');

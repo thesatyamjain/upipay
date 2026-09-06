@@ -45,6 +45,7 @@
 
     var currentPayParams = null;
     var currentCreatedParams = null;
+    var currentCompactUrl = '';
     var STORAGE_KEY = 'upipay_profile';
     var toastTimer = null;
 
@@ -53,8 +54,8 @@
         var hash = window.location.hash || '';
         hideAllViews();
 
-        if (hash.indexOf('#pay?') === 0) {
-            var params = parseParams(hash.slice(5));
+        if (hash.indexOf('#pay?') === 0 || hash.indexOf('#p?') === 0 || hash.indexOf('#p/') === 0 || hash.indexOf('#pay/') === 0) {
+            var params = parseParams(hash);
             if (params) {
                 renderPayView(params);
                 showView('pay');
@@ -78,19 +79,49 @@
 
     window.addEventListener('hashchange', route);
 
-    // ── Parameter Parsing & Deep Link Building ──
-    function parseParams(queryString) {
-        if (!queryString) return null;
-        var sp = new URLSearchParams(queryString);
+    // ── Parameter Parsing & URL Building ──
+    function parseParams(input) {
+        if (!input) return null;
+        var raw = String(input).trim().replace(/^#/, '');
+
+        // 1. Positional compact format: p/... or pay/...
+        if (raw.indexOf('p/') === 0 || raw.indexOf('pay/') === 0) {
+            var prefix = raw.indexOf('p/') === 0 ? 'p/' : 'pay/';
+            var segments = raw.slice(prefix.length).split('/');
+            var am = (segments[0] || '').trim();
+            var pa = (segments[1] || '').trim();
+            var tn = segments[2] ? decodeURIComponent(segments[2].trim()) : 'Payment';
+            var pn = segments[3] ? decodeURIComponent(segments[3].trim()) : '';
+
+            try { pa = decodeURIComponent(pa); } catch (_) {}
+            pa = pa.replace(/%40/gi, '@');
+
+            var amountNum = parseFloat(am);
+            if (!pa || pa.indexOf('@') === -1 || isNaN(amountNum) || amountNum <= 0) {
+                return null;
+            }
+            return {
+                pa: pa,
+                pn: pn,
+                am: am,
+                tn: tn || 'Payment'
+            };
+        }
+
+        // 2. Standard Query String format: pay?... or p?... or ?...
+        var qs = raw;
+        if (qs.indexOf('pay?') === 0) qs = qs.slice(4);
+        if (qs.indexOf('p?') === 0) qs = qs.slice(2);
+        if (qs.indexOf('?') === 0) qs = qs.slice(1);
+
+        var sp = new URLSearchParams(qs);
         var pa = (sp.get('pa') || '').trim();
         var pn = (sp.get('pn') || '').trim();
         var am = (sp.get('am') || '').trim();
         var tn = (sp.get('tn') || '').trim();
 
         try { pa = decodeURIComponent(pa); } catch (_) {}
-        if (pa.indexOf('%40') !== -1) {
-            pa = pa.replace(/%40/gi, '@');
-        }
+        pa = pa.replace(/%40/gi, '@');
 
         var amountNum = parseFloat(am);
         if (!pa || pa.indexOf('@') === -1 || isNaN(amountNum) || amountNum <= 0) {
@@ -105,27 +136,67 @@
         };
     }
 
-    function upiLink(pa, am, tn, pn) {
-        var cleanPa = String(pa || '').trim();
+    function getBaseUrl() {
+        var href = window.location.href.split('#')[0];
+        if (window.location.protocol.indexOf('http') === 0 && href.endsWith('/index.html')) {
+            return href.slice(0, -10);
+        }
+        return href;
+    }
+
+    function buildCompactHash(params) {
+        var cleanAm = String(params.am || '').trim();
+        var cleanPa = String(params.pa || '').trim();
+        var tn = (params.tn || '').trim();
+        var pn = (params.pn || '').trim();
+
+        var parts = ['#p', cleanAm, cleanPa];
+        if (pn) {
+            parts.push(encodeURIComponent(tn || 'Payment'));
+            parts.push(encodeURIComponent(pn));
+        } else if (tn && tn.toLowerCase() !== 'payment') {
+            parts.push(encodeURIComponent(tn));
+        }
+
+        return parts.join('/');
+    }
+
+    function buildUpiParamString(p) {
+        if (!p) return '';
+        var cleanPa = String(p.pa || '').trim();
         try { cleanPa = decodeURIComponent(cleanPa); } catch (_) {}
         cleanPa = cleanPa.replace(/%40/gi, '@');
 
-        var name = (pn && String(pn).trim()) || cleanPa.split('@')[0] || '';
-        var num = parseFloat(am);
-        var cleanAm = !isNaN(num) && num > 0 ? num.toFixed(2) : String(am || '');
+        // Only supply payee name (pn) if it contains non-numeric characters (actual name).
+        // If pn is pure digits (e.g. mobile number 9450032563), omit it so bank/NPCI auto-resolves verified account holder's name.
+        var rawPn = (p.pn && String(p.pn).trim()) || '';
+        var isNumericOnly = /^\d+$/.test(rawPn);
+        var hasValidName = rawPn.length > 0 && !isNumericOnly;
+
+        var num = parseFloat(p.am);
+        var cleanAm = !isNaN(num) && num > 0 ? num.toFixed(2) : String(p.am || '');
 
         var parts = [
-            'pa=' + cleanPa,
-            'pn=' + encodeURIComponent(name),
-            'am=' + encodeURIComponent(cleanAm),
-            'cu=INR'
+            'pa=' + cleanPa
         ];
 
-        if (tn && tn.trim()) {
-            parts.push('tn=' + encodeURIComponent(tn.trim()));
+        if (hasValidName) {
+            parts.push('pn=' + encodeURIComponent(rawPn));
         }
 
-        return 'upi://pay?' + parts.join('&');
+        parts.push('am=' + cleanAm);
+        parts.push('cu=INR');
+
+        if (p.tn && String(p.tn).trim()) {
+            parts.push('tn=' + encodeURIComponent(String(p.tn).trim()));
+        }
+
+        return parts.join('&');
+    }
+
+    function upiLink(pa, am, tn, pn) {
+        var paramStr = buildUpiParamString({ pa: pa, am: am, tn: tn, pn: pn });
+        return 'upi://pay?' + paramStr;
     }
 
     // Indian Number Formatting
@@ -141,6 +212,37 @@
             minimumFractionDigits: n % 1 ? 2 : 0,
             maximumFractionDigits: 2
         });
+    }
+
+    function getDeviceUpiUrls(paramStr) {
+        var isAndroid = /Android/i.test(navigator.userAgent);
+        var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+        if (isAndroid) {
+            return {
+                any: 'intent://pay?' + paramStr + '#Intent;scheme=upi;end;',
+                gpay: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end;',
+                phonepe: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=com.phonepe.app;end;',
+                paytm: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=net.one97.paytm;end;',
+                bhim: 'intent://pay?' + paramStr + '#Intent;scheme=upi;package=in.org.npci.upiapp;end;'
+            };
+        } else if (isIOS) {
+            return {
+                any: 'upi://pay?' + paramStr,
+                gpay: 'tez://upi/pay?' + paramStr,
+                phonepe: 'phonepe://pay?' + paramStr,
+                paytm: 'paytmmp://pay?' + paramStr,
+                bhim: 'upi://pay?' + paramStr
+            };
+        } else {
+            return {
+                any: 'upi://pay?' + paramStr,
+                gpay: 'upi://pay?' + paramStr,
+                phonepe: 'upi://pay?' + paramStr,
+                paytm: 'upi://pay?' + paramStr,
+                bhim: 'upi://pay?' + paramStr
+            };
+        }
     }
 
     // ── Render Pay View ──
@@ -161,10 +263,25 @@
             payToNameRow.hidden = true;
         }
 
-        var link = upiLink(p.pa, p.am, p.tn, p.pn);
-        payBtn.href = link;
+        var noteVpa = $('note-vpa');
+        if (noteVpa) noteVpa.textContent = p.pa;
 
-        renderQrCode(payQrContainer, link, 220);
+        var paramStr = buildUpiParamString(p);
+        var urls = getDeviceUpiUrls(paramStr);
+
+        if (payBtn) payBtn.href = urls.any;
+        var btnPhonepe = $('app-btn-phonepe');
+        var btnGpay    = $('app-btn-gpay');
+        var btnPaytm   = $('app-btn-paytm');
+        var btnBhim    = $('app-btn-bhim');
+
+        if (btnPhonepe) btnPhonepe.href = urls.phonepe;
+        if (btnGpay)    btnGpay.href    = urls.gpay;
+        if (btnPaytm)   btnPaytm.href   = urls.paytm;
+        if (btnBhim)    btnBhim.href    = urls.bhim;
+
+        var qrLink = 'upi://pay?' + paramStr;
+        renderQrCode(payQrContainer, qrLink, 220);
     }
 
     // QR Code Generator with Canvas Rendering
@@ -528,17 +645,7 @@
         // Persist profile
         saveProfile(username, bank, customBank, payeeName);
 
-        // Construct shareable link
-        var queryParams = new URLSearchParams();
-        queryParams.set('pa', fullUpiId);
-        if (payeeName) {
-            queryParams.set('pn', payeeName);
-        }
-        queryParams.set('am', amount);
-        queryParams.set('tn', remark);
-
-        var generatedUrl = window.location.origin + window.location.pathname + '#pay?' + queryParams.toString();
-
+        // Construct shareable compact link
         currentCreatedParams = {
             pa: fullUpiId,
             pn: payeeName,
@@ -546,7 +653,9 @@
             tn: remark
         };
 
-        resultLinkInput.value = generatedUrl;
+        currentCompactUrl = getBaseUrl() + buildCompactHash(currentCreatedParams);
+
+        resultLinkInput.value = currentCompactUrl;
         resultSection.hidden = false;
         resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
@@ -631,6 +740,8 @@
         }, 2000);
     });
 
+
+
     shareBtn.addEventListener('click', function () {
         if (currentCreatedParams) {
             shareLink(currentCreatedParams, resultLinkInput.value);
@@ -651,6 +762,7 @@
         clearError('amount');
         clearError('remark');
         currentCreatedParams = null;
+        currentCompactUrl = '';
         resultSection.hidden = true;
 
         var hasSavedProfile = loadProfile();
@@ -686,6 +798,28 @@
             }
         });
     }
+
+    // Desktop Click Interception (On mobile, native anchor tags trigger intents directly)
+    function handleDesktopPayClick(e) {
+        var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (!isMobile) {
+            e.preventDefault();
+            showToast('\uD83D\uDCF1 Phone se neeche diya gaya QR code scan karein ya UPI ID copy karein');
+            var qrSection = document.querySelector('.qr-section');
+            if (qrSection) {
+                qrSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    }
+
+    if (payBtn) {
+        payBtn.addEventListener('click', handleDesktopPayClick);
+    }
+
+    var quickAppBtns = document.querySelectorAll('.btn-app-quick');
+    quickAppBtns.forEach(function (btn) {
+        btn.addEventListener('click', handleDesktopPayClick);
+    });
 
     // Toast Utility
     function showToast(msg) {
